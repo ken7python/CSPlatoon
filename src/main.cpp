@@ -10,8 +10,8 @@
 // 必要なライブラリ
 #include "raylib.h"
 #include <iostream>
-#include <vector>
 #include <filesystem>
+#include <vector>
 #include <raymath.h>
 #include <cmath>
 
@@ -22,7 +22,7 @@ using namespace std;
 float dt;
 
 // 画面サイズ
-const int screenWidth = 1280;
+const int screenWidth  = 1280;
 const int screenHeight = 720;
 
 // 弾の最大数
@@ -30,7 +30,7 @@ const int bulletsMax = 5;
 
 // ドットサイズ (Webビルド時は DOT_SIZE=10 が CMake から渡される)
 #ifndef DOT_SIZE
-#define DOT_SIZE 5
+#define DOT_SIZE 4
 #endif
 const int dotSize = DOT_SIZE;
 
@@ -441,7 +441,7 @@ public:
         float disX = enemyPos.x - pos.x;
         float disY = enemyPos.y - pos.y;
         float hypoten = sqrt(disX * disX + disY * disY);
-        speed = 1000;
+        speed = 2000;
         xv = speed * (disX / hypoten);
         yv = speed * (disY / hypoten);
 
@@ -753,21 +753,75 @@ public:
     }
 };
 
+std::size_t utf8Length(const std::string& str) {
+    std::size_t count = 0;
+
+    for (unsigned char c : str) {
+        if ((c & 0xC0) != 0x80) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
 void DrawExplain(Font font)
 {
-    // 　説明描画
-    DrawTextCenterEx(font, "あそぶには、ふたりともここにとまってね", screenWidth / 2.0f, screenHeight / 2.0f + 160.0f, 24.0f, DARKGRAY);
+    float textSize = 48.0f;
+    int row = 20;
+    float merginText = 50;
 
-    DrawRectangle(screenWidth / 2 - 300, screenHeight - 150, 600, 125, WHITE);
-    DrawTextCenterEx(font, "P1: WASDキー + Fキー", screenWidth / 2.0f, screenHeight - 130.0f, 24.0f, BLUE);
-    DrawTextCenterEx(font, "P2: やじるしキー + Kキー", screenWidth / 2.0f, screenHeight - 100.0f, 24.0f, RED);
-    DrawTextCenterEx(font, "P1 & P2:ジョイスティックでいどう、あかボタンでシュート", screenWidth / 2.0f, screenHeight - 70.0f, 24.0f, BLACK);
-    DrawTextCenterEx(font, "たくさん、ぬりつぶしたほうが、かちだよ", screenWidth / 2.0f, screenHeight - 40.0f, 24.0f, BLACK);
+    vector<string> explainTexts = {
+        "P1: WASDキー + Fキー",
+        "P2: やじるしキー + Kキー",
+        "P1 & P2:ジョイスティックでいどう、あかボタンでシュート",
+        "たくさん、ぬりつぶしたほうが、かちだよ"
+    };
+
+    int col = explainTexts.size();
+    float halfScreenWidth = screenWidth / 2.0f;
+    float halfScreenHeight = screenHeight / 2.0f;
+    // 　説明描画
+    DrawTextCenterEx(
+        font, "あそぶには、ふたりともここにとまってね",
+        halfScreenWidth, halfScreenHeight - 100,
+        textSize, DARKGRAY
+    );
+
+    DrawRectangle(
+        halfScreenWidth - textSize * row / 2,
+        screenHeight - textSize * col - merginText,
+        textSize * row,
+        textSize * col + merginText,
+        WHITE
+    );
+
+    for (int i = 0; i < explainTexts.size(); ++i) {
+        Color textColor = (i == 0) ? BLUE : (i == 1) ? RED : BLACK;
+        DrawTextCenterEx(
+            font, explainTexts[i].c_str(),
+            halfScreenWidth, screenHeight - textSize * i - textSize / 2 - merginText / 2    ,
+            textSize, textColor
+        );
+    }
+
+    // DrawTextCenterEx(
+    //     font, "P1: WASDキー + Fキー",
+    //     halfScreenWidth, screenHeight - 130.0f,
+    //     textSize, BLUE
+    // );
+    // DrawTextCenterEx(font, "P2: やじるしキー + Kキー", halfScreenWidth, screenHeight - 100.0f, textSize, RED);
+    // DrawTextCenterEx(font, "P1 & P2:ジョイスティックでいどう、あかボタンでシュート", halfScreenWidth, screenHeight - 70.0f, textSize, BLACK);
+    // DrawTextCenterEx(font, "たくさん、ぬりつぶしたほうが、かちだよ", halfScreenWidth, screenHeight - 40.0f, textSize, BLACK);
 }
 
 void DrawLogo(Texture2D *logo)
 {
-    DrawTexture(*logo, screenWidth / 2 - logo->width / 2, screenHeight / 2 - logo->height / 1.5f, WHITE);
+    DrawTexture(
+        *logo,
+        screenWidth / 2 - logo->width / 2,
+        0.0f,
+        WHITE);
 }
 
 class StartButton
@@ -797,6 +851,7 @@ public:
     }
     void Draw()
     {
+        textColor = p1Start || p2Start ? WHITE : BLACK;
         DrawRectangleRec(startBtn, p1Start || p2Start ? DARKGREEN : RAYWHITE);
         DrawTextCenterEx(*font, "スタート", textX, textY, textFontSize, textColor);
     }
@@ -810,17 +865,19 @@ public:
         // フォント継承
         font = f;
 
+        // フォントサイズ指定
+        textFontSize = 80.0f;
+
         // スタートボタン位置・サイズ設定
-        rectX = static_cast<float>(screenWidth / 2 - 150);
-        rectY = static_cast<float>(screenHeight / 2 + 64);
-        rectW = 300.0f;
-        rectH = 64.0f;
+        rectW = 400.0f;
+        rectH = 120.0f;
+        rectX = static_cast<float>(screenWidth / 2 - rectW / 2);
+        rectY = static_cast<float>(screenHeight / 2 - rectH / 2);
         startBtn = Rectangle{rectX, rectY, rectW, rectH};
 
         // テキスト位置・サイズ設定
         textX = screenWidth / 2.0f;
-        textY = screenHeight / 2.0f + 96.0f;
-        textFontSize = 32.0f;
+        textY = screenHeight / 2.0f;
         textColor = BLACK;
     }
     // if (p1Start && p2Start) fade_effect.fadeOut();
