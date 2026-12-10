@@ -944,6 +944,10 @@ int main()
 
     Player player2(screenWidth - 100, screenHeight - 100, RED, argP2);
 
+    // おそうじロボ(追加予定)
+    // pArg argRobo = pArg(2, GRAY, DARKGRAY);
+    // Player robo(screenWidth / 2, screenHeight / 2, GRAY, argRobo);
+
     // ドット初期化
     cout << "numH: " << numH << " numW: " << numW << endl;
     initDots();
@@ -1008,7 +1012,8 @@ int main()
 
     while (!WindowShouldClose())
     {
-        time = 60.0f;
+        // 制限時間設定
+        time = 10.0f;
 
         player1.setPosition(100.0f, 100.0f);
         player1.init();
@@ -1411,7 +1416,7 @@ int main()
             player2.Draw();
 
             // テキスト描画
-            DrawTextCenterEx(font, "タイムアップ!", screenWidth / 2, screenHeight / 2.0f - 64.0f, 64.0f, BLACK);
+            DrawTextCenterEx(font, "タイムアップ!", screenWidth / 2, screenHeight / 2.0f - 128.0f, 128.0f, BLACK);
             // FPS描画
             nowFPS = GetFPS();
             DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
@@ -1547,31 +1552,71 @@ int main()
             int perRed = (100 * pRed) / allDots;
 
             // パーセンテージ表示
-            DrawTextRightEx(font, TextFormat("%d%%", perBlue), screenWidth / 2.0f - 64.0f, screenHeight / 2.0f - 64.0f, 128.0f, BLUE);
-            DrawTextCenterEx(font, "vs", screenWidth / 2.0f, screenHeight / 2.0f, 64.0f, BLACK);
-            DrawTextLeftEx(font, TextFormat("%d%%", perRed), screenWidth / 2.0f + 64.0f, screenHeight / 2.0f - 64.0f, 128.0f, RED);
+
+            float textSizePer = 256.0f;
+
+            // 青のパーセンテージ
+            DrawTextRightEx(
+                font, TextFormat("%d%%", perBlue),
+                screenWidth / 2.0f -  128.0f,
+                screenHeight / 2.0f - 128.0f,
+                textSizePer, BLUE
+            );
+
+            // vs表示
+            DrawTextCenterEx(
+                font, "vs",
+                screenWidth / 2.0f,
+                screenHeight / 2.0f,
+                textSizePer, BLACK
+            );
+
+            // 赤のパーセンテージ
+            DrawTextLeftEx(
+                font, TextFormat("%d%%", perRed),
+                screenWidth / 2.0f + 128.0f,
+                screenHeight / 2.0f - 128.0f,
+                textSizePer, RED
+            );
             {
-                // 勝利メッセージをフォントサイズ 64 で中央に表示
-                const int winFontSize = 64;
+                // 勝利メッセージをフォントサイズ 128 で中央に表示
+                const int winFontSize = 180;
                 const char *blueText = "あおのかち";
                 const char *redText = "あかのかち";
                 const char *drawText = "DRAW!";
                 float x = screenWidth / 2.0f;
-                float y = screenHeight / 2.0f + 128.0f;
+                float y = screenHeight / 2.0f - winFontSize;
                 if (perBlue > perRed)
                 {
-                    DrawTextCenterEx(font, blueText, x, y, winFontSize, BLUE);
+                    DrawTextCenterEx(
+                        font, blueText,
+                        x, y,
+                        winFontSize, BLUE
+                    );
                 }
                 else if (perRed > perBlue)
                 {
-                    DrawTextCenterEx(font, redText, x, y, winFontSize, RED);
+                    DrawTextCenterEx(
+                        font, redText,
+                        x, y,
+                        winFontSize, RED
+                    );
                 }
                 else
                 {
-                    DrawTextCenterEx(font, drawText, x, y, winFontSize, DARKGRAY);
+                    DrawTextCenterEx(
+                        font, drawText,
+                        x, y,
+                        winFontSize, DARKGRAY
+                    );
                 }
 
-                DrawTextCenterEx(font, "スペースキーでリトライ", screenWidth / 2.0f, screenHeight - 100.0f, 32.0f, DARKGRAY);
+                DrawTextCenterEx(
+                    font, "スペースキーでリトライ",
+                    screenWidth / 2.0f,
+                    screenHeight / 2.0f + winFontSize,
+                    96.0f, BLACK
+                );
             }
             // 試合結果ここまで
 
