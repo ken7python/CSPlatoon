@@ -9,6 +9,7 @@
 
 // 必要なライブラリ
 #include "raylib.h"
+#include <cstdio>
 #include <iostream>
 #include <filesystem>
 #include <vector>
@@ -374,6 +375,88 @@ struct SoundPool
     }
 };
 
+// おそうじロボクラス
+
+class Robot {
+private:
+    float posx;
+    float posy;
+    float vx, vy;
+    pArg args;
+    Color color;
+    float radius;
+    bool act;
+public:
+    Player *pl;
+    Robot() : pl(
+        new Player(
+            screenWidth / 2,
+            screenHeight / 2,
+            GRAY,
+            pArg(2, GRAY, DARKGRAY)
+        )
+    ), args(pArg(2, GRAY, DARKGRAY))
+    {
+        setup();
+    }
+
+    void setup() {
+        this->color = GRAY;
+        this->radius = 100;
+        this->posx = screenWidth / 2;
+        this->posy = screenHeight / 2;
+        this->vx = GetRandomValue(1, 2);
+        this->vy = GetRandomValue(1, 2);
+        act = false;
+    }
+
+    void setActive(bool a) {
+        act = a;
+    }
+
+    bool isActive() {
+        return act;
+    }
+
+    void move() {
+        posx += vx;
+        posy += vy;
+        // printf("move robot!");dwwa
+
+        if (posx < 0 || posx > screenWidth) {
+            vx = -vx;
+        }
+
+        if (posy < 0 || posy > screenHeight) {
+            vy = -vy;
+        }
+        this->pl->setPosition(posx, posy);
+    }
+
+    void Draw() {
+        this->move();
+        DrawCircle(
+            this->pl->GetX(),
+            this->pl->GetY(),
+            this->radius,
+            this->color
+        );
+    }
+    void changeColor(Color c) {
+        color = c;
+        setActive(true);
+    }
+    Vector2 GetVector() {
+        return this->pl->GetVector();
+    }
+    float GetRadius() {
+        return this->radius;
+    }
+    Color GetColor() {
+        return this->color;
+    }
+};
+
 // 弾クラス
 class Bullet
 {
@@ -415,6 +498,13 @@ public:
         Vector2 playerPos = p->GetVector();
         float playerRadius = p->GetRadius();
         return CheckCollisionCircles(GetVector(), radius, playerPos, playerRadius);
+    }
+
+    bool isHitBot(Robot *r)
+    {
+        Vector2 robotPos = r->GetVector();
+        float robotRadius = r->GetRadius();
+        return CheckCollisionCircles(GetVector(), radius, robotPos, robotRadius);
     }
 
     // 弾停止
@@ -485,6 +575,13 @@ private:
         return CheckCollisionCircleRec(bPos, bRadius, dot);
     }
 
+    bool isHitBot(Robot *r)
+    {
+        Vector2 robotPos = r->GetVector();
+        float robotRadius = r->GetRadius();
+        return CheckCollisionCircleRec(robotPos, robotRadius, dot);
+    }
+
 public:
     // コンストラクタ
     Dot() : Dot(0, 0) {}
@@ -517,6 +614,14 @@ public:
             {
                 arg = p->GetArg();
             }
+        }
+    }
+
+    void ColBot(Robot *r, vector<Bullet> *bullets)
+    {
+        if (isHitBot(r) && r->isActive())
+        {
+            arg = pArg(-1, r->GetColor());
         }
     }
 
@@ -630,13 +735,15 @@ void initDots()
 }
 
 // 弾描画関数
-void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy)
+void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy, Robot *robo)
 {
     // 後ろから回すことで、erase後もインデックスがずれない
     for (int i = (int)bullets->size() - 1; i >= 0; i--)
     {
         Bullet &b = (*bullets)[i];
         Vector2 pos = b.GetVector();
+
+        // 弾がプレイヤーに当たった際の処理
         if (b.isHit(enemy))
         {
             // 当たった弾を削除
@@ -646,6 +753,23 @@ void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy)
             me->bigger();
             continue;
         }
+
+        // 弾がロボに当たった際の処理
+        if (b.isHitBot(robo))
+        {
+            // 当たった弾を削除
+            b.damage();
+            bullets->erase(bullets->begin() + i);
+            robo->changeColor(
+                b.GetArg().getColor()
+            );
+            
+            // robo->damage();
+            // me->bigger();
+            continue;
+        }
+
+        // 弾が画面外に出た際の処理
         if (pos.x < -50 || screenWidth + 50 < pos.x || pos.y < -50 || screenHeight + 50 < pos.y)
         {
             // 画面外に出た弾を削除
@@ -945,8 +1069,7 @@ int main()
     Player player2(screenWidth - 100, screenHeight - 100, RED, argP2);
 
     // おそうじロボ(追加予定)
-    // pArg argRobo = pArg(2, GRAY, DARKGRAY);
-    // Player robo(screenWidth / 2, screenHeight / 2, GRAY, argRobo);
+    Robot robo;
 
     // ドット初期化
     cout << "numH: " << numH << " numW: " << numW << endl;
@@ -1010,6 +1133,8 @@ int main()
     float volume = 0.0f;
     FadeEffect fade_effect(1.0f);
 
+    // フェードアウト
+
     while (!WindowShouldClose())
     {
         // 制限時間設定
@@ -1019,6 +1144,7 @@ int main()
         player1.init();
         player2.setPosition(screenWidth - 100.0f, screenHeight - 100.0f);
         player2.init();
+        robo.setup();
 
         initDots();
         initBullets(&bullets1);
@@ -1084,10 +1210,13 @@ int main()
 
             // プレイヤー描画
             player1.Draw();
-            DrawBullets(&bullets1, &player1, &player2);
+            DrawBullets(&bullets1, &player1, &player2, &robo);
 
             player2.Draw();
-            DrawBullets(&bullets2, &player2, &player1);
+            DrawBullets(&bullets2, &player2, &player1, &robo);
+
+            // おそうじロボ描画
+            robo.Draw();
 
             nowFPS = GetFPS();
             // DrawText(TextFormat("FPS: %.2f", nowFPS), 10, 10, 20, BLACK);
@@ -1099,6 +1228,8 @@ int main()
         }
 
         fade_effect.init(1.5f);
+        
+        // タイトル画面
         while (!WindowShouldClose())
         {
             dt = GetFrameTime();
@@ -1112,6 +1243,7 @@ int main()
 
             // プレイヤー操作1
             player1.pBounce(&player2, &coll);
+            
             padColtrol(&player1, 0);
             WASDcontrol(&player1);
             if (IsKeyPressed(KEY_F) || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT))
@@ -1146,6 +1278,7 @@ int main()
                     Dot *target = &(dots[H][W]);
                     target->Col(&player1, &bullets1);
                     target->Col(&player2, &bullets2);
+                    target->ColBot(&robo, &bullets1);
                     target->Draw();
 
                     target->isPlayers(&argP1) ? pBlue++ : 0;
@@ -1174,10 +1307,13 @@ int main()
 
             // プレイヤー描画
             player1.Draw();
-            DrawBullets(&bullets1, &player1, &player2);
+            DrawBullets(&bullets1, &player1, &player2, &robo);
 
             player2.Draw();
-            DrawBullets(&bullets2, &player2, &player1);
+            DrawBullets(&bullets2, &player2, &player1, &robo);
+
+            // おそうじロボ描画
+            robo.Draw();
 
             nowFPS = GetFPS();
             // DrawText(TextFormat("FPS: %.2f", nowFPS), 10, 10, 20, BLACK);
@@ -1249,6 +1385,9 @@ int main()
         player1.init();
         player2.setPosition(screenWidth - 100.0f, screenHeight - 100.0f);
         player2.init();
+
+        // ロボ初期化
+        robo.setup();
 
         // ドット初期化
         initDots();
@@ -1325,6 +1464,8 @@ int main()
                     Dot *target = &(dots[H][W]);
                     target->Col(&player1, &bullets1);
                     target->Col(&player2, &bullets2);
+                    target->ColBot(&robo, &bullets1);
+                    target->ColBot(&robo, &bullets2);
                     target->Draw();
 
                     target->isPlayers(&argP1) ? pBlue++ : 0;
@@ -1339,10 +1480,14 @@ int main()
 
             // プレイヤー描画
             player1.Draw();
-            DrawBullets(&bullets1, &player1, &player2);
+            DrawBullets(&bullets1, &player1, &player2, &robo);
+            robo.Draw();
 
             player2.Draw();
-            DrawBullets(&bullets2, &player2, &player1);
+            DrawBullets(&bullets2, &player2, &player1, &robo);
+
+            // ロボ描画
+            robo.Draw();
 
             // FPS描画
             nowFPS = GetFPS();
