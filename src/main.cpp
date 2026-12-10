@@ -757,13 +757,12 @@ void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy, Robot *robo
         // 弾がロボに当たった際の処理
         if (b.isHitBot(robo))
         {
+            const Color bulletColor = b.GetArg().getColor();
             // 当たった弾を削除
             b.damage();
             bullets->erase(bullets->begin() + i);
-            robo->changeColor(
-                b.GetArg().getColor()
-            );
-            
+            robo->changeColor(bulletColor);
+
             // robo->damage();
             // me->bigger();
             continue;
