@@ -809,6 +809,12 @@ void DrawTextLeftEx(Font font, const char *text, float x, float y, float fontSiz
     DrawTextEx(font, text, textPos, fontSize, 1.0f, color);
 }
 
+void DrawFPSLabel(Font font)
+{
+    constexpr float fontSize = 40.0f;
+    DrawTextLeftEx(font, TextFormat("FPS:%.2f", static_cast<double>(GetFPS())), 10.0f, 10.0f, fontSize, BLACK);
+}
+
 class FadeEffect
 {
 private:
@@ -908,7 +914,7 @@ void DrawExplain(Font font)
     DrawTextCenterEx(
         font, "あそぶには、ふたりともここにとまってね",
         halfScreenWidth, halfScreenHeight - 100,
-        textSize, DARKGRAY
+        textSize, BLACK
     );
 
     DrawRectangle(
@@ -1075,7 +1081,6 @@ int main()
     initDots();
 
     // 変数宣言
-    float nowFPS = 0.0f;
     float time;
     int pBlue;
     int pRed;
@@ -1217,10 +1222,7 @@ int main()
             // おそうじロボ描画
             robo.Draw();
 
-            nowFPS = GetFPS();
-            // DrawText(TextFormat("FPS: %.2f", nowFPS), 10, 10, 20, BLACK);
-            // DrawTextEx(font,TextFormat("FPS:%.2f", nowFPS), {10.0f,10.0f}, 20.0f, 1, BLACK);
-            DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
+            DrawFPSLabel(font);
 
             fade_effect.Draw();
             EndDrawing();
@@ -1314,10 +1316,7 @@ int main()
             // おそうじロボ描画
             robo.Draw();
 
-            nowFPS = GetFPS();
-            // DrawText(TextFormat("FPS: %.2f", nowFPS), 10, 10, 20, BLACK);
-            // DrawTextEx(font,TextFormat("FPS:%.2f", nowFPS), {10.0f,10.0f}, 20.0f, 1, BLACK);
-            DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
+            DrawFPSLabel(font);
 
             fade_effect.Draw();
             EndDrawing();
@@ -1489,8 +1488,7 @@ int main()
             robo.Draw();
 
             // FPS描画
-            nowFPS = GetFPS();
-            DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
+            DrawFPSLabel(font);
 
             // 残り時間描画
             bool last10 = time <= 10.0f;
@@ -1506,7 +1504,7 @@ int main()
                 winnerColor = RED;
             }
             Color timeColor = last10 ? winnerColor : BLACK;
-            DrawTextRightEx(font, TextFormat(timeText.c_str(), time), static_cast<float>(screenWidth - 20), 10.0f, 64.0f, timeColor);
+            DrawTextRightEx(font, TextFormat(timeText.c_str(), time), static_cast<float>(screenWidth - 20), 10.0f, 72.0f, timeColor);
 
             EndDrawing();
             // 描画終了
@@ -1562,8 +1560,7 @@ int main()
             // テキスト描画
             DrawTextCenterEx(font, "タイムアップ!", screenWidth / 2, screenHeight / 2.0f - 128.0f, 128.0f, BLACK);
             // FPS描画
-            nowFPS = GetFPS();
-            DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
+            DrawFPSLabel(font);
 
             EndDrawing();
         }
@@ -1688,8 +1685,7 @@ int main()
             player2.Draw();
 
             // FPS描画
-            nowFPS = GetFPS();
-            DrawTextLeftEx(font, TextFormat("FPS:%.2f", nowFPS), 10.0f, 10.0f, 28.0f, BLACK);
+            DrawFPSLabel(font);
 
             // 試合結果描画
             int perBlue = (100 * pBlue) / allDots;
