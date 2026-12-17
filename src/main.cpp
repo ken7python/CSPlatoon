@@ -386,6 +386,7 @@ private:
     Color color;
     float radius;
     bool act;
+    bool enabled = true;
 public:
     Player *pl;
     Robot() : pl(
@@ -408,6 +409,17 @@ public:
         this->vx = GetRandomValue(1, 2);
         this->vy = GetRandomValue(1, 2);
         act = false;
+    }
+
+    bool isEnabled() const {
+        return enabled;
+    }
+
+    void toggleEnabled() {
+        enabled = !enabled;
+        if (enabled) {
+            setup();
+        }
     }
 
     void setActive(bool a) {
@@ -434,6 +446,7 @@ public:
     }
 
     void Draw() {
+        if (!enabled) return;
         this->move();
         DrawCircle(
             this->pl->GetX(),
@@ -619,7 +632,7 @@ public:
 
     void ColBot(Robot *r, vector<Bullet> *bullets)
     {
-        if (isHitBot(r) && r->isActive())
+        if (r->isEnabled() && r->isActive() && isHitBot(r))
         {
             arg = pArg(-1, r->GetColor());
         }
@@ -755,7 +768,7 @@ void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy, Robot *robo
         }
 
         // 弾がロボに当たった際の処理
-        if (b.isHitBot(robo))
+        if (robo->isEnabled() && b.isHitBot(robo))
         {
             const Color bulletColor = b.GetArg().getColor();
             // 当たった弾を削除
@@ -1081,7 +1094,7 @@ int main()
     initDots();
 
     // 変数宣言
-    float time;
+    int matchSeconds = 45;
     int pBlue;
     int pRed;
 
@@ -1141,9 +1154,6 @@ int main()
 
     while (!WindowShouldClose())
     {
-        // 制限時間設定
-        time = 10.0f;
-
         player1.setPosition(100.0f, 100.0f);
         player1.init();
         player2.setPosition(screenWidth - 100.0f, screenHeight - 100.0f);
@@ -1163,6 +1173,33 @@ int main()
         fade_effect.init(1.5f);
         fade_effect.fadeIn();
         StartButton startButton(&font);
+        const Rectangle roboButton = {screenWidth - 280.0f, 16.0f, 264.0f, 54.0f};
+        struct TimeButton
+        {
+            int seconds;
+            Rectangle bounds;
+        };
+        const float timeButtonY = roboButton.y + roboButton.height + 8.0f;
+        const TimeButton timeButtons[] = {
+            {30, {roboButton.x,          timeButtonY, 84.0f, 48.0f}},
+            {45, {roboButton.x + 90.0f,  timeButtonY, 84.0f, 48.0f}},
+            {60, {roboButton.x + 180.0f, timeButtonY, 84.0f, 48.0f}},
+        };
+        auto drawTitleSettings = [&]() {
+            DrawRectangleRec(roboButton, robo.isEnabled() ? DARKGREEN : DARKGRAY);
+            DrawTextCenterEx(font, robo.isEnabled() ? "おそうじロボ ON" : "おそうじロボ OFF",
+                             roboButton.x + roboButton.width / 2, roboButton.y + roboButton.height / 2,
+                             30.0f, WHITE);
+
+            for (const auto &button : timeButtons)
+            {
+                const Rectangle &bounds = button.bounds;
+                DrawRectangleRec(bounds, matchSeconds == button.seconds ? DARKGREEN : DARKGRAY);
+                DrawTextCenterEx(font, TextFormat("%d秒", button.seconds),
+                                 bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
+                                 30.0f, WHITE);
+            }
+        };
         while (!WindowShouldClose())
         {
             dt = GetFrameTime();
@@ -1221,7 +1258,7 @@ int main()
 
             // おそうじロボ描画
             robo.Draw();
-
+            drawTitleSettings();
             DrawFPSLabel(font);
 
             fade_effect.Draw();
@@ -1261,6 +1298,22 @@ int main()
             {
                 if (bullets2.size() < bulletsMax)
                     bullets2.push_back(Bullet(&player2, &player1, &shotPool, &damagePool));
+            }
+
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                const Vector2 mouse = GetMousePosition();
+                if (CheckCollisionPointRec(mouse, roboButton))
+                {
+                    robo.toggleEnabled();
+                }
+                for (const auto &button : timeButtons)
+                {
+                    if (CheckCollisionPointRec(mouse, button.bounds))
+                    {
+                        matchSeconds = button.seconds;
+                    }
+                }
             }
 
             // マス描画
@@ -1315,6 +1368,7 @@ int main()
 
             // おそうじロボ描画
             robo.Draw();
+            drawTitleSettings();
 
             DrawFPSLabel(font);
 
@@ -1400,6 +1454,7 @@ int main()
         PlayMusicStream(bgm);
 
         // ゲームシーン
+        float time = static_cast<float>(matchSeconds);
         volume = 0.0f;
         while (!WindowShouldClose())
         {
