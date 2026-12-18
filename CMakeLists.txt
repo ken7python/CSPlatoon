@@ -35,7 +35,7 @@ if (EMSCRIPTEN)
     # ビルド方法:
     #   emcmake cmake -S . -B build-web
     #   cmake --build build-web
-    # 成果物: build-web/CSplatoon.html + .js + .wasm + .data
+    # 成果物: build-web/index.html + .js + .wasm + .data
     # ------------------------------------------------------------------
     set(CMAKE_EXECUTABLE_SUFFIX ".html")
 
@@ -57,9 +57,21 @@ if (EMSCRIPTEN)
         "-s EXPORTED_FUNCTIONS=_main,_malloc,_free"
         "-s DEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$dynCall"
         "-O3"                            # リンク時最適化 (LTO 相当)
-        "--preload-file ${CMAKE_SOURCE_DIR}/src/assets@assets"
         "--shell-file ${CMAKE_SOURCE_DIR}/src/shell.html"
     )
+    # Web では起動時に全素材をダウンロードするため、使用するファイルだけを同梱する。
+    set(WEB_ASSETS
+        logo.png font.ttf
+        opening.mp3 BGM.mp3 ending.mp3
+        coll.mp3 shot.mp3 damage.mp3 start.mp3 321.mp3 end.mp3
+        RedWinner.wav BlueWinner.wav Retry.mp3
+    )
+    set_property(TARGET CSplatoon APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/src/shell.html")
+    foreach(asset IN LISTS WEB_ASSETS)
+        set(asset_path "${CMAKE_SOURCE_DIR}/src/assets/${asset}")
+        list(APPEND WASM_LINK_FLAGS "--preload-file \"${asset_path}@assets/${asset}\"")
+        set_property(TARGET CSplatoon APPEND PROPERTY LINK_DEPENDS "${asset_path}")
+    endforeach()
     list(JOIN WASM_LINK_FLAGS " " WASM_LINK_FLAGS_STR)
 
     set_target_properties(CSplatoon PROPERTIES
