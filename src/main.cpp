@@ -544,7 +544,7 @@ public:
         float disX = enemyPos.x - pos.x;
         float disY = enemyPos.y - pos.y;
         float hypoten = sqrt(disX * disX + disY * disY);
-        speed = 2000;
+        speed = 1400.0f;
         xv = speed * (disX / hypoten);
         yv = speed * (disY / hypoten);
 
