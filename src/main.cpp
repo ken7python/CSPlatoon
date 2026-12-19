@@ -822,10 +822,29 @@ void DrawTextLeftEx(Font font, const char *text, float x, float y, float fontSiz
     DrawTextEx(font, text, textPos, fontSize, 1.0f, color);
 }
 
+// タイトルロゴ上部の余白にFPSと設定ボタンを並べる
+constexpr float topBarMarginX = 16.0f;
+constexpr float topBarY = 8.0f;
+constexpr float topBarHeight = 64.0f;
+
 void DrawFPSLabel(Font font)
 {
-    constexpr float fontSize = 40.0f;
-    DrawTextLeftEx(font, TextFormat("FPS:%.2f", static_cast<double>(GetFPS())), 10.0f, 10.0f, fontSize, BLACK);
+    constexpr Rectangle bounds = {topBarMarginX, topBarY, 216.0f, topBarHeight};
+    DrawRectangleRec(bounds, Fade(BLACK, 0.8f));
+    DrawTextCenterEx(font, TextFormat("FPS:%d", GetFPS()),
+                     bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
+                     48.0f, WHITE);
+}
+
+void DrawSettingButton(Font font, Rectangle bounds, const char *label, bool selected)
+{
+    DrawRectangleRec(bounds, selected ? DARKGREEN : DARKGRAY);
+    if (selected)
+    {
+        DrawRectangleLinesEx(bounds, 4.0f, YELLOW);
+    }
+    DrawTextCenterEx(font, label, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
+                     42.0f, WHITE);
 }
 
 class FadeEffect
@@ -1173,31 +1192,34 @@ int main()
         fade_effect.init(1.5f);
         fade_effect.fadeIn();
         StartButton startButton(&font);
-        const Rectangle roboButton = {screenWidth - 280.0f, 16.0f, 264.0f, 54.0f};
+        constexpr float buttonGap = 12.0f;
+        constexpr float roboButtonWidth = 360.0f;
+        constexpr float timeButtonWidth = 112.0f;
+        constexpr float timeButtonStep = timeButtonWidth + buttonGap;
+        constexpr float settingsWidth = roboButtonWidth + 3 * timeButtonStep;
+        const Rectangle roboButton = {
+            screenWidth - topBarMarginX - settingsWidth, topBarY, roboButtonWidth, topBarHeight
+        };
         struct TimeButton
         {
             int seconds;
             Rectangle bounds;
         };
-        const float timeButtonY = roboButton.y + roboButton.height + 8.0f;
+        const float timeButtonX = roboButton.x + roboButton.width + buttonGap;
         const TimeButton timeButtons[] = {
-            {30, {roboButton.x,          timeButtonY, 84.0f, 48.0f}},
-            {45, {roboButton.x + 90.0f,  timeButtonY, 84.0f, 48.0f}},
-            {60, {roboButton.x + 180.0f, timeButtonY, 84.0f, 48.0f}},
+            {30, {timeButtonX,                      topBarY, timeButtonWidth, topBarHeight}},
+            {45, {timeButtonX + timeButtonStep,     topBarY, timeButtonWidth, topBarHeight}},
+            {60, {timeButtonX + 2 * timeButtonStep, topBarY, timeButtonWidth, topBarHeight}},
         };
         auto drawTitleSettings = [&]() {
-            DrawRectangleRec(roboButton, robo.isEnabled() ? DARKGREEN : DARKGRAY);
-            DrawTextCenterEx(font, robo.isEnabled() ? "おそうじロボ ON" : "おそうじロボ OFF",
-                             roboButton.x + roboButton.width / 2, roboButton.y + roboButton.height / 2,
-                             30.0f, WHITE);
+            const bool roboEnabled = robo.isEnabled();
+            DrawSettingButton(font, roboButton, roboEnabled ? "おそうじロボ ON" : "おそうじロボ OFF",
+                              roboEnabled);
 
             for (const auto &button : timeButtons)
             {
-                const Rectangle &bounds = button.bounds;
-                DrawRectangleRec(bounds, matchSeconds == button.seconds ? DARKGREEN : DARKGRAY);
-                DrawTextCenterEx(font, TextFormat("%d秒", button.seconds),
-                                 bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
-                                 30.0f, WHITE);
+                DrawSettingButton(font, button.bounds, TextFormat("%d秒", button.seconds),
+                                  matchSeconds == button.seconds);
             }
         };
         while (!WindowShouldClose())
