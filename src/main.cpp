@@ -144,7 +144,11 @@ public:
 
         damagedTime = damagedTime - dt;
 
-        // 描画
+        DrawStill();
+    }
+
+    void DrawStill()
+    {
         DrawCircle(GetX(), GetY(), radius, damagedTime > 0 ? Fade(color, 0.25) : color);
     }
 
@@ -383,7 +387,6 @@ private:
     float posy;
     float vx, vy;
     pArg args;
-    Color color;
     float radius;
     bool act;
     bool enabled = true;
@@ -402,7 +405,7 @@ public:
     }
 
     void setup() {
-        this->color = GRAY;
+        args = pArg(2, GRAY, DARKGRAY);
         this->radius = 100;
         this->posx = screenWidth / 2;
         this->posy = screenHeight / 2;
@@ -452,11 +455,11 @@ public:
             this->pl->GetX(),
             this->pl->GetY(),
             this->radius,
-            this->color
+            args.getColor()
         );
     }
-    void changeColor(Color c) {
-        color = c;
+    void changeOwner(pArg owner) {
+        args = owner;
         setActive(true);
     }
     Vector2 GetVector() {
@@ -465,8 +468,8 @@ public:
     float GetRadius() {
         return this->radius;
     }
-    Color GetColor() {
-        return this->color;
+    pArg GetArg() {
+        return args;
     }
 };
 
@@ -630,11 +633,11 @@ public:
         }
     }
 
-    void ColBot(Robot *r, vector<Bullet> *bullets)
+    void ColBot(Robot *r)
     {
         if (r->isEnabled() && r->isActive() && isHitBot(r))
         {
-            arg = pArg(-1, r->GetColor());
+            arg = r->GetArg();
         }
     }
 
@@ -770,11 +773,11 @@ void DrawBullets(vector<Bullet> *bullets, Player *me, Player *enemy, Robot *robo
         // 弾がロボに当たった際の処理
         if (robo->isEnabled() && b.isHitBot(robo))
         {
-            const Color bulletColor = b.GetArg().getColor();
+            // 弾を削除する前に、色と持ち主のIDを一緒に引き継ぐ
+            robo->changeOwner(b.GetArg());
             // 当たった弾を削除
             b.damage();
             bullets->erase(bullets->begin() + i);
-            robo->changeColor(bulletColor);
 
             // robo->damage();
             // me->bigger();
@@ -1114,8 +1117,6 @@ int main()
 
     // 変数宣言
     int matchSeconds = 45;
-    int pBlue;
-    int pRed;
 
     // ロゴをロード
     Texture2D logo = LoadTexture("assets/logo.png");
@@ -1242,8 +1243,6 @@ int main()
 
             ClearBackground(RAYWHITE);
 
-            pBlue = 0;
-            pRed = 0;
             H = 0;
             while (H < numH)
             {
@@ -1343,8 +1342,6 @@ int main()
 
             ClearBackground(RAYWHITE);
 
-            pBlue = 0;
-            pRed = 0;
             H = 0;
             while (H < numH)
             {
@@ -1354,11 +1351,8 @@ int main()
                     Dot *target = &(dots[H][W]);
                     target->Col(&player1, &bullets1);
                     target->Col(&player2, &bullets2);
-                    target->ColBot(&robo, &bullets1);
+                    target->ColBot(&robo);
                     target->Draw();
-
-                    target->isPlayers(&argP1) ? pBlue++ : 0;
-                    target->isPlayers(&argP2) ? pRed++ : 0;
 
                     W++;
                 }
@@ -1477,6 +1471,8 @@ int main()
 
         // ゲームシーン
         float time = static_cast<float>(matchSeconds);
+        int pBlue = 0;
+        int pRed = 0;
         volume = 0.0f;
         while (!WindowShouldClose())
         {
@@ -1539,8 +1535,7 @@ int main()
                     Dot *target = &(dots[H][W]);
                     target->Col(&player1, &bullets1);
                     target->Col(&player2, &bullets2);
-                    target->ColBot(&robo, &bullets1);
-                    target->ColBot(&robo, &bullets2);
+                    target->ColBot(&robo);
                     target->Draw();
 
                     target->isPlayers(&argP1) ? pBlue++ : 0;
@@ -1587,15 +1582,33 @@ int main()
             // 描画終了
         }
 
-        // 弾停止
-        for (auto &b : bullets1)
+        // 最後に描画した盤面のマス数で勝敗を確定し、表示用の割合だけ丸める
+        const double perBlue = 100.0 * pBlue / allDots;
+        const double perRed = 100.0 * pRed / allDots;
+        enum class Winner { Blue, Red, Draw };
+        Winner winner = Winner::Draw;
+        if (pRed < pBlue)
         {
-            b.stop();
+            winner = Winner::Blue;
         }
-        for (auto &b : bullets2)
+        else if (pBlue < pRed)
         {
-            b.stop();
+            winner = Winner::Red;
         }
+
+        // タイムアップ後は移動や塗り替えを行わず、同じ盤面を表示する
+        auto drawFinalField = [&player1, &player2]()
+        {
+            for (auto &row : dots)
+            {
+                for (auto &dot : row)
+                {
+                    dot.Draw();
+                }
+            }
+            player1.DrawStill();
+            player2.DrawStill();
+        };
 
         // 　ゲーム終了シーン
         PlaySound(sEnd);
@@ -1609,30 +1622,7 @@ int main()
             }
 
             BeginDrawing();
-            // マス描画
-            pBlue = 0;
-            pRed = 0;
-            H = 0;
-            while (H < numH)
-            {
-                W = 0;
-                while (W < numW)
-                {
-                    Dot *target = &(dots[H][W]);
-                    target->Col(&player1, &bullets1);
-                    target->Col(&player2, &bullets2);
-                    target->Draw();
-
-                    target->isPlayers(&argP1) ? pBlue++ : 0;
-                    target->isPlayers(&argP2) ? pRed++ : 0;
-
-                    W++;
-                }
-                H++;
-            }
-            // プレイヤー描画
-            player1.Draw();
-            player2.Draw();
+            drawFinalField();
 
             // テキスト描画
             DrawTextCenterEx(font, "タイムアップ!", screenWidth / 2, screenHeight / 2.0f - 128.0f, 128.0f, BLACK);
@@ -1647,43 +1637,11 @@ int main()
         SetMusicVolume(ending, 1.25f);
         PlayMusicStream(ending);
 
-        // 勝敗判定
-        pBlue = 0;
-        pRed = 0;
-        H = 0;
-        while (H < numH)
-        {
-            W = 0;
-            while (W < numW)
-            {
-                Dot *target = &(dots[H][W]);
-                target->isPlayers(&argP1) ? pBlue++ : 0;
-                target->isPlayers(&argP2) ? pRed++ : 0;
-
-                W++;
-            }
-            H++;
-        }
-        int perBlue = (100 * pBlue) / allDots;
-        int perRed = (100 * pRed) / allDots;
-        string winner;
-        if (perBlue < perRed)
-        {
-            winner = "RED";
-        }
-        else if (perRed < perBlue)
-        {
-            winner = "BLUE";
-        }
-        else
-        {
-            winner = "DRAW!";
-        }
-        if (winner == "RED")
+        if (winner == Winner::Red)
         {
             PlaySound(sRedWin);
         }
-        else if (winner == "BLUE")
+        else if (winner == Winner::Blue)
         {
             PlaySound(sBlueWin);
         }
@@ -1734,49 +1692,17 @@ int main()
             BeginDrawing();
             ClearBackground(RAYWHITE);
 
-            // マス描画
-            pBlue = 0;
-            pRed = 0;
-            H = 0;
-            while (H < numH)
-            {
-                W = 0;
-                while (W < numW)
-                {
-                    Dot *target = &(dots[H][W]);
-                    target->Col(&player1, &bullets1);
-                    target->Col(&player2, &bullets2);
-                    target->Draw();
-
-                    target->isPlayers(&argP1) ? pBlue++ : 0;
-                    target->isPlayers(&argP2) ? pRed++ : 0;
-
-                    W++;
-                }
-                H++;
-            }
-            // cout << "Blue: " << pBlue << " Red: " << pRed << endl;
-
-            // プレイヤー描画
-            player1.Draw();
-            player2.Draw();
-
-            // FPS描画
+            drawFinalField();
             DrawFPSLabel(font);
 
-            // 試合結果描画
-            int perBlue = (100 * pBlue) / allDots;
-            int perRed = (100 * pRed) / allDots;
-
-            // パーセンテージ表示
-
-            float textSizePer = 256.0f;
+            // 小数第1位まで表示できるように文字サイズを調整
+            const float textSizePer = 144.0f;
+            const float percentY = (screenHeight - textSizePer) / 2.0f;
 
             // 青のパーセンテージ
             DrawTextRightEx(
-                font, TextFormat("%d%%", perBlue),
-                screenWidth / 2.0f -  128.0f,
-                screenHeight / 2.0f - 128.0f,
+                font, TextFormat("%.1f%%", perBlue),
+                screenWidth / 2.0f - 128.0f, percentY,
                 textSizePer, BLUE
             );
 
@@ -1790,9 +1716,8 @@ int main()
 
             // 赤のパーセンテージ
             DrawTextLeftEx(
-                font, TextFormat("%d%%", perRed),
-                screenWidth / 2.0f + 128.0f,
-                screenHeight / 2.0f - 128.0f,
+                font, TextFormat("%.1f%%", perRed),
+                screenWidth / 2.0f + 128.0f, percentY,
                 textSizePer, RED
             );
             {
@@ -1803,7 +1728,7 @@ int main()
                 const char *drawText = "DRAW!";
                 float x = screenWidth / 2.0f;
                 float y = screenHeight / 2.0f - winFontSize;
-                if (perBlue > perRed)
+                if (winner == Winner::Blue)
                 {
                     DrawTextCenterEx(
                         font, blueText,
@@ -1811,7 +1736,7 @@ int main()
                         winFontSize, BLUE
                     );
                 }
-                else if (perRed > perBlue)
+                else if (winner == Winner::Red)
                 {
                     DrawTextCenterEx(
                         font, redText,
